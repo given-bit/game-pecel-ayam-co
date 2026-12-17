@@ -1,77 +1,141 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 
-[Serializable]
-public class IngredientIcon { public IngredientType type; public Sprite sprite; }
+// Exception khusus untuk kesalahan konfigurasi game
+public class GameConfigException : Exception
+{
+    public GameConfigException(string message) : base(message) { }
+}
 
 public class GameManager : MonoBehaviour
 {
+    // ---------- Singleton & data yang bertahan antar scene ----------
     public static GameManager Instance { get; private set; }
-    public static int CurrentDay = 1;     // static: bertahan saat scene di-reload
+    public static int CurrentDay = 1;
     public static int TotalMoney = 0;
 
-    public DayConfig[] days;              // isi 5 asset, urut hari 1..5
-    public IngredientIcon[] icons;        // sprite tiap bahan (untuk bubble & nampan)
-    public int startHour = 8, endHour = 17;
+    public static void NewGame()
+    {
+        CurrentDay = 1;
+        TotalMoney = 0;
+    }
 
+    // ---------- Diisi lewat Inspector ----------
+    [Header("Konfigurasi")]
+    [SerializeField] private DayConfig[] days;       // Day1..Day5, urut
+    [SerializeField] private int startHour = 8;
+    [SerializeField] private int endHour = 17;
+
+    // ---------- State (hanya bisa dibaca dari luar) ----------
     public DayConfig Config { get; private set; }
     public bool IsPlaying { get; private set; }
     public int MoneyToday { get; private set; }
     public int Satisfied { get; private set; }
     public int Timeouts { get; private set; }
     public int Wrongs { get; private set; }
-    public bool IsLastDay => CurrentDay >= days.Length;
+    public bool IsLastDay => days != null && CurrentDay >= days.Length;
+
     public event Action OnDayEnded;
 
+    // ---------- Internal ----------
+    const string IconFolder = "Icons";               // Assets/Resources/Icons
     float elapsed;
-    Dictionary<IngredientType, Sprite> iconMap;
+    Dictionary<IngredientType, Sprite> iconMap = new Dictionary<IngredientType, Sprite>();
 
     void Awake()
     {
         Instance = this;
         Time.timeScale = 1f;
-        Config = days[Mathf.Clamp(CurrentDay - 1, 0, days.Length - 1)];
-        iconMap = icons.ToDictionary(i => i.type, i => i.sprite);
-        IsPlaying = true;
+
+        try
+        {
+            if (days == null || days.Length == 0)
+                throw new GameConfigException("Array 'days' di GameManager belum diisi.");
+
+            Config = days[Mathf.Clamp(CurrentDay - 1, 0, days.Length - 1)];
+            if (Config == null)
+                throw new GameConfigException("Ada elemen kosong di array 'days'.");
+
+            LoadIcons();
+            IsPlaying = true;
+        }
+        catch (GameConfigException e)
+        {
+            Debug.LogError("Konfigurasi game salah: " + e.Message);
+            enabled = false;                          // hentikan Update, game tidak berjalan
+        }
     }
 
     void Update()
     {
         if (!IsPlaying) return;
+
         elapsed += Time.deltaTime;
         if (elapsed >= Config.dayDuration) EndDay();
     }
 
+    // ---------- Jam: maju dari pagi ke sore ----------
     public string ClockText
     {
         get
         {
-            float p = Mathf.Clamp01(elapsed / Config.dayDuration);   // jam maju, bukan mundur
+            if (Config == null) return "--:--";
+
+            float p = Mathf.Clamp01(elapsed / Config.dayDuration);
             int total = Mathf.RoundToInt(Mathf.Lerp(startHour * 60, endHour * 60, p));
             return $"{total / 60:00}:{total % 60:00}";
         }
     }
 
-    public Sprite GetIcon(IngredientType t) => iconMap.TryGetValue(t, out var s) ? s : null;
+    // ---------- Ikon bahan: dicocokkan dari nama file ----------
+    void LoadIcons()
+    {
+        iconMap.Clear();
 
+        foreach (var s in Resources.LoadAll<Sprite>(IconFolder))
+        {
+            if (Enum.TryParse(s.name, true, out IngredientType type) &&
+                Enum.IsDefined(typeof(IngredientType), type))
+                iconMap[type] = s;
+            else
+                Debug.LogWarning($"Sprite '{s.name}' di Resources/{IconFolder} tidak cocok dengan nama IngredientType.");
+        }
+
+        foreach (IngredientType t in Enum.GetValues(typeof(IngredientType)))
+            if (t != IngredientType.AyamMentah && !iconMap.ContainsKey(t))
+                Debug.LogWarning($"Ikon untuk {t} belum ada. Buat file {t}.png di Resources/{IconFolder}.");
+    }
+
+    public Sprite GetIcon(IngredientType t) =>
+        iconMap.TryGetValue(t, out var s) ? s : null;
+
+    // ---------- Hasil pelanggan ----------
     public void RegisterResult(OrderResult result, int money)
     {
         if (!IsPlaying) return;
+
         switch (result)
         {
-            case OrderResult.Satisfied:  Satisfied++; MoneyToday += money; break;
-            case OrderResult.Timeout:    Timeouts++;  break;
-            case OrderResult.WrongOrder: Wrongs++;    break;
+            case OrderResult.Satisfied:
+                Satisfied++;
+                MoneyToday += money;
+                break;
+            case OrderResult.Timeout:
+                Timeouts++;
+                break;
+            case OrderResult.WrongOrder:
+                Wrongs++;
+                break;
         }
     }
 
+    // ---------- Akhir hari ----------
     void EndDay()
     {
         IsPlaying = false;
         TotalMoney += MoneyToday;
-        Time.timeScale = 0f;              // bekukan scene, panel ringkasan muncul
-        OnDayEnded?.Invoke();
+        Time.timeScale = 0f;                          // bekukan scene
+        OnDayEnded?.Invoke();                         // HUD menampilkan panel ringkasan
     }
 }

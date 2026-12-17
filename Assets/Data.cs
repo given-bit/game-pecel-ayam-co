@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-public enum IngredientType { Nasi, AyamMentah, AyamMatang, AyamGosong, Sambel, Lalapan, Tahu, Tempe, EsTeh }
+public enum IngredientType { Nasi, AyamMentah, AyamMatang, AyamGosong, Sambel, Lalapan, TahuTempe, SateUsus }
 public enum OrderResult { Satisfied, Timeout, WrongOrder }
 public enum CustomerState { Entering, Waiting, Leaving }
 

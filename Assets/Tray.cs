@@ -22,5 +22,5 @@ public class Tray : Draggable, IDropTarget
     public void Clear() { contents.Clear(); icons.Clear(); }
 
     // nampan dijatuhkan ke pelanggan / tempat sampah -> isi habis, nampan balik ke meja
-    protected override void Accepted() { Clear(); base.Accepted(); }
+    protected override void Accepted() { Clear(); }
 }

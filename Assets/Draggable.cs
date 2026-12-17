@@ -3,7 +3,7 @@ using UnityEngine;
 
 public abstract class Draggable : MonoBehaviour
 {
-    public int dragBoost = 100;     // saat di-drag tampil paling depan
+    [SerializeField] private int dragBoost = 100;     // saat di-drag tampil paling depan
 
     protected Vector3 homePos;
     Camera cam;
@@ -14,8 +14,10 @@ public abstract class Draggable : MonoBehaviour
 
     protected virtual void Awake() { cam = Camera.main; homePos = transform.position; }
 
-    protected virtual bool CanDrag() => GameManager.Instance != null && GameManager.Instance.IsPlaying;
-    protected virtual void Accepted() => SnapBack();
+    protected virtual bool CanDrag() =>
+        GameManager.Instance != null && GameManager.Instance.IsPlaying;
+
+    protected virtual void Accepted() => SnapBack();                      // wajib diisi tiap turunan
     protected virtual void Rejected() => SnapBack();
     protected void SnapBack() => transform.position = homePos;
 
@@ -26,10 +28,14 @@ public abstract class Draggable : MonoBehaviour
         return p;
     }
 
-    void OnMouseDown()
+    void OnMouseDown() => BeginDrag();
+
+    // dipanggil juga oleh FoodSource setelah memunculkan makanan
+    public void BeginDrag()
     {
-        if (!CanDrag()) return;
+        if (dragging || !CanDrag()) return;
         dragging = true;
+
         grabOffset = transform.position - MouseWorld();
         grabOffset.z = 0;
 
@@ -38,18 +44,22 @@ public abstract class Draggable : MonoBehaviour
         foreach (var r in renderers) r.sortingOrder += dragBoost;
     }
 
-    void OnMouseDrag()
+    void Update()
     {
         if (!dragging) return;
+
         var p = MouseWorld() + grabOffset;
         transform.position = new Vector3(p.x, p.y, homePos.z);
+
+        if (Input.GetMouseButtonUp(0)) Drop();
     }
 
-    void OnMouseUp()
-    {
-        if (!dragging) return;
-        dragging = false;
+    // orientasi dikunci: tidak pernah miring atau berputar
+    void LateUpdate() => transform.rotation = Quaternion.identity;
 
+    void Drop()
+    {
+        dragging = false;
         var target = FindTarget();
         RestoreOrder();
 
@@ -61,7 +71,7 @@ public abstract class Draggable : MonoBehaviour
     {
         foreach (var hit in Physics2D.OverlapPointAll(MouseWorld()))
         {
-            if (hit.transform.IsChildOf(transform)) continue;       // jangan kena diri sendiri
+            if (hit.transform.IsChildOf(transform)) continue;
             foreach (var t in hit.GetComponentsInParent<IDropTarget>())
                 if (t.CanAccept(this)) return t;
         }
