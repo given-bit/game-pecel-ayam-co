@@ -3,42 +3,69 @@ using UnityEngine;
 
 public class CustomerSpawner : MonoBehaviour
 {
-    public Customer customerPrefab;
-    public Transform spawnPoint, exitPoint, customerLayer;
-    public Transform[] slots;               // Slot1, Slot2
-    public float backLaneOffset = 0.4f;
-    public float slotStagger = 1.5f;        // jeda muncul antar slot di awal
+    [SerializeField] private Customer customerPrefab;
+    [SerializeField] private Transform spawnPoint, exitPoint, customerLayer;
+    [SerializeField] private Transform[] slots;              // Slot1 (kiri), Slot2 (tengah)
+    [SerializeField] private CustomerProfile[] profiles;     // 12 karakter
+    [SerializeField] private float backLaneOffset = 0.4f;
+    [SerializeField] private float lineSpacing = 1.2f;       // jarak antar pelanggan saat jalan masuk
+    [SerializeField] private float firstDelay = 1f;
+
+    CustomerPicker picker;
+    int spawned;
 
     void Start()
     {
-        for (int i = 0; i < slots.Length; i++)
-            StartCoroutine(SlotRoutine(slots[i], i * slotStagger));
+        try { picker = new CustomerPicker(profiles, GameManager.CurrentDay); }
+        catch (GameConfigException e)
+        {
+            Debug.LogError("Spawner: " + e.Message);
+            enabled = false;
+            return;
+        }
+        StartCoroutine(WaveRoutine());
     }
 
-    IEnumerator SlotRoutine(Transform slot, float firstDelay)
+    IEnumerator WaveRoutine()
     {
-        yield return new WaitForSeconds(firstDelay);
         var gm = GameManager.Instance;
+        if (gm == null || !gm.IsPlaying) yield break;
 
-        while (gm.IsPlaying)
+        yield return new WaitForSeconds(firstDelay);
+
+        while (gm.IsPlaying && spawned < gm.CustomersTarget)
         {
-            bool done = false;
-            Customer c = Spawn(slot);
-            c.OnFinished += (result, reward) => { gm.RegisterResult(result, reward); done = true; };
+            int count = Mathf.Min(slots.Length, gm.CustomersTarget - spawned);
+            int finished = 0;
 
-            yield return new WaitUntil(() => done || !gm.IsPlaying);
+            for (int i = 0; i < count; i++)
+            {
+                var c = Spawn(i, count);
+                spawned++;
+                c.OnFinished += (result, reward) =>
+                {
+                    gm.RegisterResult(result, reward);
+                    finished++;
+                };
+            }
+
+            yield return new WaitUntil(() => finished >= count || !gm.IsPlaying);
             yield return new WaitForSeconds(Random.Range(gm.Config.respawnMin, gm.Config.respawnMax));
         }
     }
 
-    Customer Spawn(Transform slot)
+    Customer Spawn(int slotIndex, int count)
     {
         var cfg = GameManager.Instance.Config;
+        Transform slot = slots[slotIndex];
+
         float backY = slot.position.y + backLaneOffset;
-        var start = new Vector3(spawnPoint.position.x, backY, slot.position.z);
+        // yang tujuannya paling jauh berangkat paling depan, jadi berjajar rapi saat masuk
+        float startX = spawnPoint.position.x - (count - 1 - slotIndex) * lineSpacing;
+        var start = new Vector3(startX, backY, slot.position.z);
 
         var c = Instantiate(customerPrefab, start, Quaternion.identity, customerLayer);
-        c.Init(OrderFactory.Create(cfg), cfg, slot.position, backY, exitPoint.position.x);
+        c.Init(OrderFactory.Create(cfg), cfg, picker.Next(), slot.position, backY, exitPoint.position.x);
         return c;
     }
 }

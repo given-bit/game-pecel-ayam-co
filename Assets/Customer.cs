@@ -38,11 +38,14 @@ public class Customer : MonoBehaviour, IDropTarget
         reaction.gameObject.SetActive(false);
     }
 
-    public void Init(Order o, DayConfig c, Vector3 slotPos, float laneY, float exitPosX)
+    public void Init(Order o, DayConfig c, CustomerProfile profile, Vector3 slotPos, float laneY, float exitPosX)
     {
         order = o; cfg = c;
         maxPatience = patience = c.patience;
         backY = laneY; exitX = exitPosX;
+
+        if (profile != null && sprite != null)
+            sprite.sprite = profile.sprite; // ganti ke nama field gambarmu di CustomerProfile jika berbeda
 
         SetLane(true);                                          // masuk lewat jalur belakang
         path.Enqueue(new Vector3(slotPos.x, backY, slotPos.z)); // jalan di belakang sampai di atas slot

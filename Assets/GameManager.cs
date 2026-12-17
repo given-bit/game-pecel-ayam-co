@@ -34,13 +34,17 @@ public class GameManager : MonoBehaviour
     public int Satisfied { get; private set; }
     public int Timeouts { get; private set; }
     public int Wrongs { get; private set; }
+    public int CustomersTarget { get; private set; }
+    public int Finished { get; private set; }
     public bool IsLastDay => days != null && CurrentDay >= days.Length;
 
     public event Action OnDayEnded;
 
     // ---------- Internal ----------
     const string IconFolder = "Icons";               // Assets/Resources/Icons
+    const float EndDelay = 1.5f;                     // jeda supaya pelanggan terakhir sempat bereaksi
     float elapsed;
+    bool endScheduled;
     Dictionary<IngredientType, Sprite> iconMap = new Dictionary<IngredientType, Sprite>();
 
     void Awake()
@@ -58,6 +62,11 @@ public class GameManager : MonoBehaviour
                 throw new GameConfigException("Ada elemen kosong di array 'days'.");
 
             LoadIcons();
+
+            // Undi jumlah pelanggan hari ini (misal 5..7)
+            CustomersTarget = UnityEngine.Random.Range(Config.customersMin, Config.customersMax + 1);
+            Finished = 0;
+            endScheduled = false;
             IsPlaying = true;
         }
         catch (GameConfigException e)
@@ -127,6 +136,13 @@ public class GameManager : MonoBehaviour
             case OrderResult.WrongOrder:
                 Wrongs++;
                 break;
+        }
+
+        Finished++;
+        if (Finished >= CustomersTarget && !endScheduled)
+        {
+            endScheduled = true;
+            Invoke(nameof(EndDay), EndDelay);
         }
     }
 
