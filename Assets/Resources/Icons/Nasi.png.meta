@@ -1,13 +1,10 @@
 fileFormatVersion: 2
-guid: 25bba2432f588a14bacd030b3c7797ab
+guid: bf8ec06291ccf9641ac98c2270c005dd
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8897003953464424441
-    second: Sambel dipiring_0
-  - first:
-      213: 7541464787311264273
-    second: Sambel dipiring_1
+      213: 8962959269964784451
+    second: Untitled67_20261217121021_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -49,7 +46,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -131,13 +128,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Sambel dipiring_0
+      name: Untitled67_20261217121021_0
       rect:
         serializedVersion: 2
-        x: 119
-        y: 206
-        width: 277
-        height: 100
+        x: 774
+        y: 1094
+        width: 436
+        height: 224
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -146,30 +143,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 708c18cea0e778480800000000000000
-      internalID: -8897003953464424441
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Sambel dipiring_1
-      rect:
-        serializedVersion: 2
-        x: 229
-        y: 301
-        width: 23
-        height: 7
-      alignment: 0
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 1120ec5844aa8a860800000000000000
-      internalID: 7541464787311264273
+      spriteID: 343ab8ed7f3d26c70800000000000000
+      internalID: 8962959269964784451
       vertices: []
       indices: 
       edges: []
@@ -178,7 +153,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 5e97eb03825dee720800000000000000
     internalID: 0
     vertices: []
     indices: 
@@ -188,8 +163,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Sambel dipiring_0: -8897003953464424441
-      Sambel dipiring_1: 7541464787311264273
+      Untitled67_20261217121021_0: 8962959269964784451
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

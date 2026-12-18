@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 // Exception khusus untuk kesalahan konfigurasi game
@@ -97,14 +98,17 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    // ---------- Ikon bahan: dicocokkan dari nama file ----------
+    // ---------- Ikon bahan: dicocokkan dari nama sprite ----------
     void LoadIcons()
     {
         iconMap.Clear();
 
         foreach (var s in Resources.LoadAll<Sprite>(IconFolder))
         {
-            if (Enum.TryParse(s.name, true, out IngredientType type) &&
+            // buang akhiran _angka, misalnya "Nasi_0" -> "Nasi"
+            string clean = Regex.Replace(s.name, @"_\d+$", "");
+
+            if (Enum.TryParse(clean, true, out IngredientType type) &&
                 Enum.IsDefined(typeof(IngredientType), type))
                 iconMap[type] = s;
             else
@@ -149,6 +153,9 @@ public class GameManager : MonoBehaviour
     // ---------- Akhir hari ----------
     void EndDay()
     {
+        if (!IsPlaying) return;                       // cegah terpanggil dua kali
+        CancelInvoke(nameof(EndDay));                 // batalkan jadwal lain kalau waktu habis lebih dulu
+
         IsPlaying = false;
         TotalMoney += MoneyToday;
         Time.timeScale = 0f;                          // bekukan scene

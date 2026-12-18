@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c95d2f5d0897d7e418c174492d28dc24, type: 3}
+  m_Name: CustomerProfiles1 2
+  m_EditorClassIdentifier: Assembly-CSharp::CustomerProfile
+  customerName: 
+  sprite: {fileID: 6992375754209331103, guid: f689db301a66e1642bd9122346137924, type: 3}
+  UnlockDay: 1

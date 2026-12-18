@@ -13,9 +13,11 @@ public class FoodSource : MonoBehaviour
 
     Vector3 baseScale;
     bool popping;
+    Camera cam;
 
     void Awake()
     {
+        cam = Camera.main;
         baseScale = transform.localScale;
 
         if (GameManager.CurrentDay < unlockDay)
@@ -64,13 +66,27 @@ public class FoodSource : MonoBehaviour
         var gm = GameManager.Instance;
         if (gm == null || !gm.IsPlaying) return;
 
+        if (itemPrefab == null)
+        {
+            Debug.LogError($"FoodSource '{name}': Item Prefab belum diisi.", this);
+            return;
+        }
+
+        Sprite sprite = itemSprite != null ? itemSprite : gm.GetIcon(type);
+        if (sprite == null)
+        {
+            Debug.LogWarning($"FoodSource '{name}': Item Sprite kosong dan ikon {type} tidak ditemukan.", this);
+            return;
+        }
+
         if (newBadge != null) newBadge.SetActive(false);
 
-        Vector3 m = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        var item = Instantiate(itemPrefab, new Vector3(m.x, m.y, -1f), Quaternion.identity);
+        if (cam == null) cam = Camera.main;
+        Vector3 m = cam.ScreenToWorldPoint(Input.mousePosition);
 
-        item.Init(type, itemSprite != null ? itemSprite : gm.GetIcon(type));
-        item.transform.localScale = item.transform.localScale * itemScale;
+        var item = Instantiate(itemPrefab, new Vector3(m.x, m.y, -1f), Quaternion.identity);
+        item.transform.localScale *= itemScale;
+        item.Init(type, sprite);
         item.BeginDrag();
     }
 }

@@ -12,7 +12,11 @@ public abstract class Draggable : MonoBehaviour
     SpriteRenderer[] renderers;
     int[] originalOrders;
 
-    protected virtual void Awake() { cam = Camera.main; homePos = transform.position; }
+    protected virtual void Awake()
+    {
+        cam = Camera.main;
+        homePos = transform.position;
+    }
 
     protected virtual bool CanDrag() =>
         GameManager.Instance != null && GameManager.Instance.IsPlaying;
@@ -23,12 +27,16 @@ public abstract class Draggable : MonoBehaviour
 
     Vector3 MouseWorld()
     {
+        if (cam == null) cam = Camera.main;           // pengaman kalau Awake belum sempat jalan
         var p = cam.ScreenToWorldPoint(Input.mousePosition);
         p.z = 0;
         return p;
     }
 
     void OnMouseDown() => BeginDrag();
+
+
+    public void SetHome(Vector3 position) => homePos = position;
 
     // dipanggil juga oleh FoodSource setelah memunculkan makanan
     public void BeginDrag()
@@ -63,17 +71,33 @@ public abstract class Draggable : MonoBehaviour
         var target = FindTarget();
         RestoreOrder();
 
-        if (target != null) { target.Accept(this); Accepted(); }
-        else Rejected();
+        if (target != null)
+        {
+            target.Accept(this);
+            Accepted();
+        }
+        else
+        {
+            Rejected();
+        }
     }
 
     IDropTarget FindTarget()
     {
-        foreach (var hit in Physics2D.OverlapPointAll(MouseWorld()))
+        Vector3 worldPos = MouseWorld();
+        var hits = Physics2D.OverlapPointAll(worldPos);
+        Debug.Log($"[Draggable] Drop '{name}' di {worldPos}, kena {hits.Length} collider");
+
+        foreach (var hit in hits)
         {
             if (hit.transform.IsChildOf(transform)) continue;
+
             foreach (var t in hit.GetComponentsInParent<IDropTarget>())
-                if (t.CanAccept(this)) return t;
+            {
+                bool canAccept = t.CanAccept(this);
+                Debug.Log($"[Draggable] Cek target: {t.GetType().Name} (objek: {hit.name}), CanAccept = {canAccept}");
+                if (canAccept) return t;
+            }
         }
         return null;
     }

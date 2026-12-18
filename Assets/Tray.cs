@@ -3,8 +3,8 @@ using UnityEngine;
 
 public class Tray : Draggable, IDropTarget
 {
-    public IconRow icons;
-    public int maxItems = 6;
+    [SerializeField] private IconRow icons;
+    [SerializeField] private int maxItems = 6;
 
     readonly List<IngredientType> contents = new List<IngredientType>();
     public IReadOnlyList<IngredientType> Contents => contents;
@@ -16,11 +16,19 @@ public class Tray : Draggable, IDropTarget
     public void Accept(Draggable item)
     {
         contents.Add(((IIngredient)item).Ingredient);
-        icons.Show(contents);
+        if (icons != null) icons.Show(contents);
     }
 
-    public void Clear() { contents.Clear(); icons.Clear(); }
+    public void Clear()
+    {
+        contents.Clear();
+        if (icons != null) icons.Clear();
+    }
 
     // nampan dijatuhkan ke pelanggan / tempat sampah -> isi habis, nampan balik ke meja
-    protected override void Accepted() { Clear(); }
+    protected override void Accepted()
+    {
+        Clear();
+        SnapBack();
+    }
 }

@@ -4,18 +4,26 @@ public enum PanState { Empty, Frying, Done, Burnt }
 
 public class FryingPan : MonoBehaviour, IDropTarget
 {
-    public float cookTime = 7f;     // matang
-    public float burnTime = 10f;    // lewat ini gosong
-    public SpriteRenderer chickenVisual;     // child AyamDiWajan
+    [Header("Waktu masak (detik)")]
+    [SerializeField] private float cookTime = 7f;     // matang
+    [SerializeField] private float burnTime = 10f;    // lewat ini gosong
+
+    [Header("Ayam di wajan")]
+    [SerializeField] private SpriteRenderer chickenVisual;   // SpriteRenderer milik AyamWajan
+    [SerializeField] private PanChicken chickenDrag;         // komponen PanChicken di AyamWajan
+    [SerializeField] private Transform chickenAnchor;        // titik di tengah wajan
+    [SerializeField] private SpriteRenderer wokRenderer;     // opsional: supaya ayam selalu tampil di atas wajan
+    [SerializeField] private Sprite rawSprite, doneSprite, burntSprite;
 
     public PanState State { get; private set; } = PanState.Empty;
     float timer;
 
-    static readonly Color Golden = new Color(1f, 0.78f, 0.3f);
-    static readonly Color Burnt  = new Color(0.2f, 0.14f, 0.1f);
+    public IngredientType ResultIngredient =>
+        State == PanState.Burnt ? IngredientType.AyamGosong : IngredientType.AyamMatang;
 
-    void Start() { chickenVisual.gameObject.SetActive(false); }
+    void Start() => chickenVisual.gameObject.SetActive(false);
 
+    // hanya ayam mentah, dan hanya kalau wajan kosong
     public bool CanAccept(Draggable item) =>
         State == PanState.Empty && item is IIngredient i && i.Ingredient == IngredientType.AyamMentah;
 
@@ -23,24 +31,50 @@ public class FryingPan : MonoBehaviour, IDropTarget
     {
         State = PanState.Frying;
         timer = 0f;
-        chickenVisual.color = Color.white;
-        chickenVisual.gameObject.SetActive(true);
+        ShowChicken(rawSprite);
     }
 
     void Update()
     {
         if (State == PanState.Empty || State == PanState.Burnt) return;
-        if (!GameManager.Instance.IsPlaying) return;
+
+        var gm = GameManager.Instance;
+        if (gm == null || !gm.IsPlaying) return;
 
         timer += Time.deltaTime;
 
-        if (timer >= burnTime)      { State = PanState.Burnt; chickenVisual.color = Burnt; }
-        else if (timer >= cookTime) { State = PanState.Done;  chickenVisual.color = Golden; }
-        else                        { chickenVisual.color = Color.Lerp(Color.white, Golden, timer / cookTime); }
+        if (timer >= burnTime)
+        {
+            State = PanState.Burnt;
+            chickenVisual.sprite = burntSprite;
+        }
+        else if (timer >= cookTime && State == PanState.Frying)
+        {
+            State = PanState.Done;
+            chickenVisual.sprite = doneSprite;
+        }
     }
 
-    public IngredientType ResultIngredient =>
-        State == PanState.Burnt ? IngredientType.AyamGosong : IngredientType.AyamMatang;
+    void ShowChicken(Sprite sprite)
+    {
+        if (sprite == null)
+            Debug.LogWarning("FryingPan: Raw/Done/Burnt Sprite belum diisi di Inspector.", this);
+
+        var t = chickenVisual.transform;
+
+        // pindahkan ke titik anchor, tapi z tetap (supaya klik mengenai ayam, bukan wajan)
+        Vector3 p = chickenAnchor != null ? chickenAnchor.position : t.position;
+        p.z = t.position.z;
+        t.position = p;
+        if (chickenDrag != null) chickenDrag.SetHome(p);     // titik kembali ikut anchor
+
+        if (wokRenderer != null)
+            chickenVisual.sortingOrder = wokRenderer.sortingOrder + 1;
+
+        chickenVisual.sprite = sprite;
+        chickenVisual.color = Color.white;
+        chickenVisual.gameObject.SetActive(true);
+    }
 
     public void Clear()
     {
